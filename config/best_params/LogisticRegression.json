@@ -1,7 +1,4 @@
 {
-  "C": 0.1,
-  "penalty": "l1",
-  "solver": "liblinear",
-  "class_weight": "balanced",
-  "random_state": 42
+  "C": 0.010839214857616878,
+  "penalty": "l1"
 }

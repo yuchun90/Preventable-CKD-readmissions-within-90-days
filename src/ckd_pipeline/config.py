@@ -30,7 +30,7 @@ DATA_FILE = DATA_DIR / os.environ.get("CKD_DATA_FILENAME", "final_data.csv")
 #   Outcome_6m, Outcome_1y  : the same outcome observed over 6 months / 1 year
 #                             instead of 90 days
 # Add a column name to this list to predict an additional target.
-OUTCOME_COLS = ["Outcome_SID"]
+OUTCOME_COLS = ["Outcome", "Outcome_SID", "Outcome_ED", "Outcome_6m", "Outcome_1y"]
 
 # Kept for backward compatibility (first element of OUTCOME_COLS), so code that
 # still imports TARGET_COL does not break.

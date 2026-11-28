@@ -1,7 +1,5 @@
 {
-  "n_estimators": 305,
-  "max_depth": 20,
-  "min_samples_split": 18,
-  "min_samples_leaf": 9,
-  "random_state": 42
+  "max_depth": 10,
+  "min_samples_split": 20,
+  "n_estimators": 500
 }
