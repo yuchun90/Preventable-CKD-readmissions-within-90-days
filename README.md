@@ -105,11 +105,21 @@ pytest tests/ -v
 
 ## Methodological note
 
-- Tuning seeds 0–9 use the same split (`random_state=i`, stratified by the outcome) as the first 10 bootstrap splits when the evaluated outcome is the same column as the tuning outcome. The best parameters are chosen by test AUROC on those splits, which may be slightly optimistic; this should be mentioned in the methods section.
+- No independent external test set is available (the sample size is too small to hold one out),
+  so both tuning and evaluation use repeated random 80/20 splits of the same data
+  (`random_state=i`, stratified by the outcome).
+- Hyperparameters are tuned on seeds 0-9: for each seed, a grid search / Bayesian
+  optimization is run with 3-fold CV on the 80% training part, and scored on the 20%
+  held-out part. For each model, the parameter set from the seed and method with the
+  highest held-out AUROC is selected (both methods and all seeds are pooled).
+- The first 10 bootstrap evaluation splits use the same partitions as the tuning seeds, so
+  the held-out rows used for selection overlap with the test rows of those splits when the
+  evaluated outcome is the tuning outcome. The reported performance should therefore be
+  interpreted as internal validation and may be slightly optimistic.
 
 ## Next steps
 
 - [ ] Remove the old root-level files (`tuning.py`, `grid_search_tuning.py`, `bayesian_optimization.py`, old `models.py`) with `git rm` once the new pipeline is verified
 - [ ] Port `evaluation_bias_measure.py` (fairness analysis)
 - [ ] Port the SHAP interpretability module
-- [ ] Set up DVC for data versioning (check the HCUP data use agreement first)
+- [ ] (Backup option) Sensitivity analysis: recompute the bootstrap CIs excluding the first 10 splits (the ones that share partitions with the tuning seeds)
