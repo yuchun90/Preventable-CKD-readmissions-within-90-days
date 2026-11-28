@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# SSH keys — never put these under version control
+id_ed25519*
+*.pem
+*.ppk
+
+# Data and results (managed with DVC or separate storage, not git)
+data/*.csv
+results/
+
+# Environment variables
+.env
+
+# IDE
+.vscode/
+.idea/
