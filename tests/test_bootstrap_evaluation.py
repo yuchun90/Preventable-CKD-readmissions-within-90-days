@@ -23,7 +23,8 @@ def df():
 @pytest.mark.parametrize("model_type", MODEL_NAMES)
 def test_every_model_runs_and_reports_both_threshold_sets(df, model_type):
     result_df, ci = evaluate_100_splits(
-        model_type, "RACE_2", "African American", df, n_splits=3, verbose=False
+        model_type, "RACE_2", "African American", df, target_col="Outcome_SID",
+        n_splits=3, verbose=False
     )
     assert len(result_df) == 3
     # both default (0.5) and optimal-threshold metrics are present

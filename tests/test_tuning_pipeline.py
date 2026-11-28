@@ -47,6 +47,19 @@ def test_grid_search_writes_rows_and_resumes(df, tmp_path):
     assert len(res2) == 4
 
 
+def test_resume_fills_in_models_missing_from_an_earlier_partial_run(df, tmp_path):
+    out = tmp_path / "grid.csv"
+    # first run: only LogisticRegression (e.g. a quick trial with --models)
+    tune_grid_search.main(outcomes=[OUTCOME], models=["LogisticRegression"], n_seeds=2,
+                          output_csv=out, df=df, param_grids=TINY_GRIDS, n_jobs=1)
+    # second run: all models; the seeds are "done" for LR but RF is still missing
+    res = tune_grid_search.main(outcomes=[OUTCOME], models=["LogisticRegression", "RF"], n_seeds=2,
+                                output_csv=out, df=df, param_grids=TINY_GRIDS, n_jobs=1)
+    assert len(res) == 4
+    assert res.groupby("model")["seed"].apply(lambda s: sorted(s)).to_dict() == {
+        "LogisticRegression": [0, 1], "RF": [0, 1]}
+
+
 def test_bayesian_writes_rows(df, tmp_path):
     out = tmp_path / "bayes.csv"
     res = tune_bayesian.main(outcomes=[OUTCOME], models=["KNN", "LogisticRegression"],

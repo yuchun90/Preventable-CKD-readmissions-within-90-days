@@ -79,17 +79,20 @@ def default_results_path(method: str) -> Path:
     return TUNING_RESULTS_DIR / f"{method}_results.csv"
 
 
-def completed_keys(output_csv) -> Set[Tuple[str, int]]:
+def completed_keys(output_csv) -> Set[Tuple[str, int, str]]:
     """
-    Read an existing results file and return the (outcome, seed) pairs already done,
-    so an interrupted run can skip them. If the file is incomplete or unreadable,
-    conservatively treat nothing as done.
+    Read an existing results file and return the (outcome, seed, model) triples already
+    done, so an interrupted run can skip them. The model is part of the key, so a
+    previous run restricted to some models (--models ...) does not make a later run of
+    all models skip the models that are still missing. If the file is incomplete or
+    unreadable, conservatively treat nothing as done.
     """
     if not os.path.exists(output_csv):
         return set()
     try:
-        existing = pd.read_csv(output_csv, usecols=["outcome", "seed"])
-        return {(o, int(s)) for o, s in zip(existing["outcome"], existing["seed"])}
+        existing = pd.read_csv(output_csv, usecols=["outcome", "seed", "model"])
+        return {(o, int(s), m) for o, s, m in
+                zip(existing["outcome"], existing["seed"], existing["model"])}
     except Exception:
         return set()
 

@@ -58,7 +58,8 @@ class TestResume:
         append_rows(f, [{"outcome": "Outcome_SID", "seed": 0, "model": "RF"},
                         {"outcome": "Outcome_SID", "seed": 0, "model": "KNN"}])
         append_rows(f, [{"outcome": "Outcome_ED", "seed": 1, "model": "RF"}])
-        assert completed_keys(f) == {("Outcome_SID", 0), ("Outcome_ED", 1)}
+        assert completed_keys(f) == {("Outcome_SID", 0, "RF"), ("Outcome_SID", 0, "KNN"),
+                                  ("Outcome_ED", 1, "RF")}
         # header is written only once
         assert len(pd.read_csv(f)) == 3
 

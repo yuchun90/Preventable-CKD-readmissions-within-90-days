@@ -65,11 +65,12 @@ def main(outcomes: Optional[Sequence[str]] = None, models: Optional[Sequence[str
     done = completed_keys(output_csv)
     for outcome in outcomes:
         for seed in range(n_seeds):
-            if (outcome, seed) in done:
+            todo = [m for m in models if (outcome, seed, m) not in done]
+            if not todo:
                 continue
             X_train, X_test, y_train, y_test = split_for_seed(df, outcome, seed)
             rows = []
-            for model_type in models:
+            for model_type in todo:
                 grid = (param_grids or {}).get(model_type)
                 row = run_grid_search(model_type, X_train, y_train, X_test, y_test, seed,
                                       param_grid=grid, n_jobs=n_jobs)
