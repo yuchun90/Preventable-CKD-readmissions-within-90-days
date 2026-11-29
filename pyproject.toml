@@ -11,7 +11,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+diagnostics = ["matplotlib", "seaborn"]
+shap = ["shap", "matplotlib"]
+dev = ["pytest", "matplotlib", "seaborn"]
 
 [build-system]
 requires = ["setuptools>=61.0"]

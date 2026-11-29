@@ -32,6 +32,9 @@ src/ckd_pipeline/
 ├── select_best_params.py   # pick the best parameters from the tuning results
 ├── bootstrap_evaluation.py # core of the 100-split bootstrap evaluation
 ├── run_bootstrap.py        # main entry point
+├── shap_analysis.py        # SHAP importance of the representative model of each algorithm
+├── feature_names.py        # display names of the features (tables and figures)
+├── multicollinearity.py    # VIF / correlation / condition-number diagnostics
 ├── make_tables.py          # paper-ready tables from the bootstrap confidence intervals
 ├── fairness.py             # subgroup metrics, each subgroup with its own Youden threshold
 ├── fairness_evaluation.py  # fairness evaluation over repeated splits + summary
@@ -125,6 +128,25 @@ OUTCOME_COLS = ["Outcome_SID", "Outcome_ED", "Outcome_6m", "Outcome_1y"]
 
 Add a column name to predict another target. The `--outcomes` command-line option overrides the list temporarily.
 
+## SHAP feature importance
+
+```bash
+pip install -e ".[shap]"
+python -m ckd_pipeline.shap_analysis --results results/<date>/bootstrap_100splits_results.csv --outcome Outcome
+```
+
+For each model (default: LogisticRegression, RF, XGBoost) the script takes the bootstrap split whose AUROC is closest to the median (the representative split) and rebuilds exactly the model evaluated in that split: same partition (`random_state = split_id - 1`), same scaler and the same hyperparameters (`config/best_params`). It checks that the rebuilt model reproduces the AUROC logged in the bootstrap results (`matches_logged_auroc` in `representative_splits.csv`). SHAP values are computed on a sample of that split's test set (`--n-samples`, default 500) and written to `results/shap/`: beeswarm and bar plots per model, `shap_importance_<model>.csv`, `shap_comparison.csv` and a comparison figure.
+
+SHAP values are exact by default; `--approximate` switches tree models to the faster Saabas approximation, which is not a Shapley value. The logistic-regression explainer uses the whole training set as its background.
+
+## Multicollinearity diagnostics
+
+```bash
+python -m ckd_pipeline.multicollinearity --input path/to/x_train.csv [--output-dir results/multicollinearity]
+```
+
+Reports highly correlated feature pairs (|r| >= 0.8), VIF with an intercept (ok < 5, moderate < 10, severe >= 10, perfect collinearity = inf), and the condition number of the standardized features. Saves `vif.csv`, `high_corr_pairs.csv`, `correlation_matrix.png` and `vif_report.png` to the output folder (`--no-plots` skips the figures; the figures need `pip install -e ".[diagnostics]"`).
+
 ## Running the tests
 
 ```bash
@@ -148,6 +170,6 @@ pytest tests/ -v
 ## Next steps
 
 - [ ] Remove the old root-level files (`tuning.py`, `grid_search_tuning.py`, `bayesian_optimization.py`, old `models.py`) with `git rm` once the new pipeline is verified
-- [ ] Port `Multicollinearity_check.py` (VIF diagnostics) into the package and remove `legacy/evaluation_bias_measure.py` (now replaced by `fairness.py`)
+- [ ] Remove the `legacy/` folder with `git rm` (replaced by `fairness.py` and `multicollinearity.py`)
 - [ ] Port the SHAP interpretability module
 - [ ] (Backup option) Sensitivity analysis: recompute the bootstrap CIs excluding the first 10 splits (the ones that share partitions with the tuning seeds)
