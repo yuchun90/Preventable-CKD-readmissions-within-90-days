@@ -39,3 +39,28 @@ def test_target_col_is_recorded(df):
         "LogisticRegression", None, "ALL", df, target_col="Outcome_ED", n_splits=2, verbose=False
     )
     assert set(result_df["outcome"]) == {"Outcome_ED"}
+
+
+def test_optimal_threshold_maximises_youdens_j(df):
+    """The logged optimal threshold must give the largest J = TPR - FPR over all thresholds."""
+    from ckd_pipeline.shap_analysis import retrain_for_split
+
+    outcome = "Outcome_SID"
+    res, _ = evaluate_100_splits("LogisticRegression", None, "ALL", df, target_col=outcome,
+                                 n_splits=3, verbose=False)
+    for _, row in res.iterrows():
+        fit = retrain_for_split(df, "LogisticRegression", outcome, int(row["random_state"]))
+        y = np.asarray(fit["y_test"])
+        prob = fit["model"].predict_proba(fit["X_test_scaled"])[:, 1]
+
+        def j_at(t):
+            pred = prob >= t
+            return pred[y == 1].mean() - pred[y == 0].mean()
+
+        best_j = max(j_at(t) for t in np.unique(prob))
+        # J implied by the logged confusion matrix at the chosen threshold
+        logged_j = row["tp"] / (row["tp"] + row["fn"]) - row["fp"] / (row["fp"] + row["tn"])
+        assert logged_j == pytest.approx(best_j)
+        assert j_at(row["optimal_threshold"]) == pytest.approx(best_j)
+        assert row["tp"] + row["fn"] + row["fp"] + row["tn"] == len(y)
+

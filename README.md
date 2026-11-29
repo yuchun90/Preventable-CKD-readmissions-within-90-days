@@ -123,7 +123,7 @@ If a subgroup contains a single class (so no threshold can be computed), the who
 `OUTCOME_COLS` in `config.py` lists the outcome columns evaluated by `run_bootstrap`:
 
 ```python
-OUTCOME_COLS = ["Outcome_SID", "Outcome_ED", "Outcome_6m", "Outcome_1y"]
+OUTCOME_COLS = ["Outcome", "Outcome_SID", "Outcome_ED", "Outcome_6m", "Outcome_1y"]
 ```
 
 Add a column name to predict another target. The `--outcomes` command-line option overrides the list temporarily.
@@ -137,7 +137,9 @@ python -m ckd_pipeline.shap_analysis --results results/<date>/bootstrap_100split
 
 For each model (default: LogisticRegression, RF, XGBoost) the script takes the bootstrap split whose AUROC is closest to the median (the representative split) and rebuilds exactly the model evaluated in that split: same partition (`random_state = split_id - 1`), same scaler and the same hyperparameters (`config/best_params`). It checks that the rebuilt model reproduces the AUROC logged in the bootstrap results (`matches_logged_auroc` in `representative_splits.csv`). SHAP values are computed on a sample of that split's test set (`--n-samples`, default 500) and written to `results/shap/`: beeswarm and bar plots per model, `shap_importance_<model>.csv`, `shap_comparison.csv` and a comparison figure.
 
-SHAP values are exact by default; `--approximate` switches tree models to the faster Saabas approximation, which is not a Shapley value. The logistic-regression explainer uses the whole training set as its background.
+SHAP values are exact by default; `--approximate` switches tree models to the faster Saabas approximation, which is not a Shapley value. The logistic-regression explainer uses the whole training set as its background. Tree models are processed in chunks with progress output; use `--n-samples 0` to explain every test row.
+
+**Reading the comparison table.** The SHAP unit differs by model: log-odds for LogisticRegression and XGBoost, probability for RF. Absolute values are therefore not comparable across models; compare the feature ranking (or each feature's share of the total importance) instead.
 
 ## Multicollinearity diagnostics
 
@@ -167,9 +169,16 @@ pytest tests/ -v
   evaluated outcome is the tuning outcome. The reported performance should therefore be
   interpreted as internal validation and may be slightly optimistic.
 
+- The optimal threshold (Youden's J = TPR - FPR) is computed on each evaluated test set, so
+  the `*_optimal` metrics describe the best achievable operating point on that data rather than
+  a threshold fixed in advance. `tests/test_bootstrap_evaluation.py` checks that the logged
+  threshold maximizes J.
+- SHAP explains one representative split per model (AUROC closest to the median across the
+  100 splits), not an average over splits. The number of explained rows (`--n-samples`) should be
+  reported in the methods.
+
 ## Next steps
 
 - [ ] Remove the old root-level files (`tuning.py`, `grid_search_tuning.py`, `bayesian_optimization.py`, old `models.py`) with `git rm` once the new pipeline is verified
-- [ ] Remove the `legacy/` folder with `git rm` (replaced by `fairness.py` and `multicollinearity.py`)
-- [ ] Port the SHAP interpretability module
+- [ ] Remove the `legacy/` folder with `git rm` (replaced by `fairness.py`, `multicollinearity.py` and `shap_analysis.py`)
 - [ ] (Backup option) Sensitivity analysis: recompute the bootstrap CIs excluding the first 10 splits (the ones that share partitions with the tuning seeds)
