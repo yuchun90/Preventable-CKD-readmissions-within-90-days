@@ -31,7 +31,11 @@ src/ckd_pipeline/
 ├── tune_bayesian.py        # Bayesian (Optuna) tuning
 ├── select_best_params.py   # pick the best parameters from the tuning results
 ├── bootstrap_evaluation.py # core of the 100-split bootstrap evaluation
-└── run_bootstrap.py        # main entry point
+├── run_bootstrap.py        # main entry point
+├── make_tables.py          # paper-ready tables from the bootstrap confidence intervals
+├── fairness.py             # subgroup metrics, each subgroup with its own Youden threshold
+├── fairness_evaluation.py  # fairness evaluation over repeated splits + summary
+└── run_fairness.py         # fairness entry point
 
 config/best_params/         # best hyperparameters: <model>.json (shared); <outcome>/<model>.json overrides if present
 tests/                      # unit tests
@@ -79,6 +83,14 @@ python -m ckd_pipeline.run_bootstrap --models LogisticRegression RF --outcomes O
 
 Bootstrap results are written to `results/<today's date>/`; each row carries an `outcome` column, so results of different outcomes never overwrite or mix with each other.
 
+Paper-ready tables (rows = outcome x model, columns = race group, cells = `mean (95% CI)`):
+
+```bash
+python -m ckd_pipeline.make_tables --input results/<date>/bootstrap_100splits_confidence_intervals.csv
+```
+
+This writes one csv per metric plus `all_metrics.csv` to a `tables/` folder next to the input file. Use `--metrics` to choose metrics and `--digits` for rounding.
+
 Notes:
 
 - Both tuning and evaluation standardize with `StandardScaler`. During tuning the scaler is part of the Pipeline and is fit inside each CV fold, so no validation-fold information leaks.
@@ -86,6 +98,22 @@ Notes:
 - Parameters that are not tuned (e.g. LR `solver`, `class_weight`) are defined only in `models.FIXED_PARAMS` and shared by tuning and evaluation; the json files store only tuned hyperparameters.
 - Tuning results live in `results/tuning/` with a fixed, date-free path (resuming depends on it).
 - If an outcome ever needs its own parameters, run `python -m ckd_pipeline.select_best_params --outcomes <outcome> --per-outcome` after tuning on that column.
+
+## Fairness (race subgroup) evaluation
+
+```bash
+python -m ckd_pipeline.run_fairness [--models LogisticRegression RF] [--outcomes Outcome_SID]
+```
+
+Same splits, scaling and hyperparameters as the bootstrap evaluation, but every race subgroup (White, African American, Other, ALL) gets its **own Youden threshold**, so the results show how the model behaves on each group. How that threshold is computed is chosen with `--threshold-mode`:
+
+| Mode | Threshold of a subgroup is computed on | Notes |
+|---|---|---|
+| `train_group` (default) | the training rows of that subgroup | no test information is used to pick the threshold |
+| `test_group` | the test rows of that subgroup | same as `run_bootstrap`; optimistic because the threshold is tuned on the data it is evaluated on |
+| `train_all` | the whole training set (one threshold for everyone) | the same decision rule for all groups; hides group differences |
+
+If a subgroup contains a single class (so no threshold can be computed), the whole-training-set threshold is used and the `thr_source` column says `fallback_train_all`. Outputs: `fairness_100splits_results.csv` (one row per outcome / model / split / subgroup, including `thr` and `thr_source`) and `fairness_summary.csv` (mean, median, std and 95% CI per subgroup and metric) in `results/<today's date>/`.
 
 ## Adding or changing the evaluated outcomes
 
@@ -120,6 +148,6 @@ pytest tests/ -v
 ## Next steps
 
 - [ ] Remove the old root-level files (`tuning.py`, `grid_search_tuning.py`, `bayesian_optimization.py`, old `models.py`) with `git rm` once the new pipeline is verified
-- [ ] Port `evaluation_bias_measure.py` (fairness analysis)
+- [ ] Port `Multicollinearity_check.py` (VIF diagnostics) into the package and remove `legacy/evaluation_bias_measure.py` (now replaced by `fairness.py`)
 - [ ] Port the SHAP interpretability module
 - [ ] (Backup option) Sensitivity analysis: recompute the bootstrap CIs excluding the first 10 splits (the ones that share partitions with the tuning seeds)
